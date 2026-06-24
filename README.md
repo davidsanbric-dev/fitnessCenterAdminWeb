@@ -1,16 +1,18 @@
 # Fitness Admin Web App (Nuxt)
 
-Admin web frontend for the gym scheduling domain.
+Staff-facing admin web of the **FitnessCenter Suite** (with the FastAPI backend and the Flutter mobile app). Serves **admin/manager** and **trainer** from one app — role resolved at login drives navigation and route guards — while members are turned away to the mobile client. Shares one identity model with the rest of the ecosystem.
 
 ## Implemented architecture
 
-- Right-positioned SaaS sidebar layout
-- Feature pages under `/admin/*`
-- Firebase-first auth flow with backend role lookup (`/auth/firebase-login`)
-- Reusable CRUD page template + reusable shared data table component
-- Config-driven filters and row actions through shared CRUD resource registry
-- Config-driven create/edit form actions with shared dialog workflow
-- Configured to work with existing `project_api` endpoints and additive admin endpoints
+- **Config-driven CRUD** — management screens are declared as entries in a shared resource registry (`app/config/adminCrudResources.ts`); a single generic page renderer turns each declaration into a full screen (data table, filters, row actions, create/edit/confirm dialogs). Adding/reshaping a section is mostly configuration, not new bespoke pages.
+- **Role-adaptive UI** — Firebase-first auth with backend role lookup (`/auth/firebase-login`); navigation and route middleware enforce what each role sees.
+- **Two-way notifications** — a live in-app inbox (`useNotificationsFeed`, short-interval polling) surfaces member-triggered events from the mobile app (new bookings/cancellations) with toast + sidebar unread badge; admins also dispatch outbound push announcements that reach members via the backend's FCM.
+- **Responsive by design** — SaaS sidebar layout, tables, and dialogs adapt from desktop down to small screens; light/dark theming and EN/ES localization aligned with the mobile client.
+- Talks to the FastAPI backend's member and additive admin endpoints.
+
+## Tech stack
+
+**Nuxt.js · Vue 3 · TypeScript · Tailwind CSS · Firebase**
 
 ## Environment
 
