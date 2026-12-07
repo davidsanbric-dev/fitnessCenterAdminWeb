@@ -1,6 +1,6 @@
 export type ToastLocale = 'en' | 'es'
 
-const toastMessages: Record<ToastLocale, Record<string, string>> = {
+export const toastMessages: Record<ToastLocale, Record<string, string>> = {
   en: {
     booking_update_status_success: 'Booking updated to {booking_status}.',
     booking_update_status_error: 'Could not update booking status to {booking_status}.',

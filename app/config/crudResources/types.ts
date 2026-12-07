@@ -78,6 +78,10 @@ export interface CrudResourceConfig {
   descriptionKey?: string
   endpoint: string
   requiresAuth?: boolean
+  // Primary-key field(s) used to locate a row for optimistic updates, tried in
+  // order. Defaults to a common set (id, booking_id, …) when unset; declare it
+  // for resources whose primary key isn't among those defaults.
+  idKeys?: string[]
   // When set, the list view silently re-fetches the current page on this
   // interval (ms) so member-driven changes (new/cancelled bookings) surface
   // without a manual reload. Omitted on largely-static catalogue resources.

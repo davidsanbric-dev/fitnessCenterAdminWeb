@@ -5,7 +5,7 @@
       <p class="muted" style="margin-bottom: 0.85rem">{{ description }}</p>
 
       <form style="display: grid; gap: 0.7rem" @submit.prevent="$emit('submit', formValues)">
-        <template v-for="field in fields" :key="field.key" style="display: grid; gap: 0.25rem">
+        <template v-for="field in fields" :key="field.key">
           <small class="muted">{{ field.labelKey ? t(field.labelKey) : field.label }}</small>
 
           <select

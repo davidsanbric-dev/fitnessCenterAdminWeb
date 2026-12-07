@@ -1,5 +1,6 @@
 import { useApiClient } from './useApiClient'
 import { useToasts } from './useToasts'
+import { usePolling } from './usePolling'
 
 interface NotificationItem {
   id: number
@@ -19,10 +20,10 @@ interface NotificationsResponse {
 const POLL_INTERVAL_MS = 15000
 const PAGE_SIZE = 20
 
-// Single shared timer across all callers (layout starts it, sidebar only reads
+// Single shared poller across all callers (layout starts it, sidebar only reads
 // the reactive count). Module-scoped so re-invoking the composable never spawns
 // a second poll loop.
-let pollTimer: ReturnType<typeof setInterval> | null = null
+let poller: ReturnType<typeof usePolling> | null = null
 
 // Live, in-app notification feed for the admin web. There is no server push
 // wired (notifications are persisted rows, see the API NotificationService), so
@@ -76,23 +77,18 @@ export const useNotificationsFeed = () => {
   }
 
   const start = () => {
-    if (pollTimer) {
+    if (poller) {
       return
     }
-    void poll()
-    pollTimer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) {
-        return
-      }
-      void poll()
-    }, POLL_INTERVAL_MS)
+    // immediate: prime the feed at once; the interval ticks then pause on a
+    // hidden tab. (poll itself swallows transient errors.)
+    poller = usePolling(poll, { intervalMs: POLL_INTERVAL_MS, immediate: true })
+    poller.start()
   }
 
   const stop = () => {
-    if (pollTimer) {
-      clearInterval(pollTimer)
-      pollTimer = null
-    }
+    poller?.stop()
+    poller = null
     // Re-baseline on next start (e.g. after re-login) so a fresh session does
     // not replay history as toasts.
     baselined.value = false

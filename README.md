@@ -4,7 +4,7 @@ Staff-facing admin web of the **FitnessCenter Suite** (with the FastAPI backend 
 
 ## Implemented architecture
 
-- **Config-driven CRUD** — management screens are declared as entries in a shared resource registry (`app/config/adminCrudResources.ts`); a single generic page renderer turns each declaration into a full screen (data table, filters, row actions, create/edit/confirm dialogs). Adding/reshaping a section is mostly configuration, not new bespoke pages.
+- **Config-driven CRUD** — management screens are declared as entries in a shared resource registry (`app/config/crudResources/` — one file per resource, aggregated in `index.ts` as `adminCrudResources`); a single generic page renderer turns each declaration into a full screen (data table, filters, row actions, create/edit/confirm dialogs). Adding/reshaping a section is mostly configuration, not new bespoke pages.
 - **Role-adaptive UI** — Firebase-first auth with backend role lookup (`/auth/firebase-login`); navigation and route middleware enforce what each role sees.
 - **Two-way notifications** — a live in-app inbox (`useNotificationsFeed`, short-interval polling) surfaces member-triggered events from the mobile app (new bookings/cancellations) with toast + sidebar unread badge; admins also dispatch outbound push announcements that reach members via the backend's FCM.
 - **Responsive by design** — SaaS sidebar layout, tables, and dialogs adapt from desktop down to small screens; light/dark theming and EN/ES localization aligned with the mobile client.
@@ -92,7 +92,7 @@ docker run -p 3000:3000 \
 
 ## Reuse pattern
 
-- Shared resource registry: `app/config/adminCrudResources.ts`
+- Shared resource registry: `app/config/crudResources/` (per-resource files + `index.ts` → `adminCrudResources`)
 - Generic page renderer: `components/crud/ResourceCrudPage.vue`
 - Shared template/table: `components/crud/CrudPageTemplate.vue`, `components/crud/DataTable.vue`
 - Shared form dialogs: `components/crud/ActionFormDialog.vue`, `components/crud/ConfirmDialog.vue`

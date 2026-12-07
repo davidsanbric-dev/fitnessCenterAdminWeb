@@ -214,10 +214,10 @@ const submitForm = async (values: BlogFormValues) => {
     }
 
     if (formMode.value === 'create') {
-      await api.request('/blog', { method: 'POST', body: payload, requiresAuth: true })
+      await api.post('/blog', payload)
       toasts.pushSuccess(t('blog_create_success'))
     } else if (selected.value) {
-      await api.request(`/blog/${selected.value.id}`, { method: 'PUT', body: payload, requiresAuth: true })
+      await api.put(`/blog/${selected.value.id}`, payload)
       toasts.pushSuccess(t('blog_update_success'))
     }
 
@@ -244,7 +244,7 @@ const confirmDelete = async () => {
   }
   busy.value = true
   try {
-    await api.request(`/blog/${deleteTarget.value.id}`, { method: 'DELETE', requiresAuth: true })
+    await api.del(`/blog/${deleteTarget.value.id}`)
     toasts.pushSuccess(t('blog_delete_success'))
     deleteOpen.value = false
     deleteTarget.value = null

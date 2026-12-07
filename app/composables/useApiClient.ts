@@ -4,6 +4,7 @@ import {
 
 import { useAuth } from './useAuth'
 import { extractDetail, extractStatus } from '~/utils/httpError'
+import { AUTH_DETAIL, SESSION_INVALID_DETAILS } from '~/utils/apiErrors'
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -64,17 +65,13 @@ export const useApiClient = () => {
       const detail = extractDetail(error)
 
       // Token expired → force-refresh once and retry the request (spec §5.3).
-      if (status === 401 && detail === 'Token expired') {
+      if (status === 401 && detail === AUTH_DETAIL.tokenExpired) {
         await auth.getIdToken(true)
         return await exec(await buildHeaders(true))
       }
 
       // Revoked / invalid / missing session → sign out and route to login.
-      if (
-        status === 401
-        && ['Token revoked', 'Invalid Firebase token', 'Token missing email', 'User not found', 'Not authenticated']
-          .includes(detail || '')
-      ) {
+      if (status === 401 && SESSION_INVALID_DETAILS.includes(detail || '')) {
         await auth.handleSessionExpired()
       }
 
@@ -88,5 +85,11 @@ export const useApiClient = () => {
       request<T>(path, { method: 'GET', query, requiresAuth }),
     post: <T>(path: string, body?: unknown, requiresAuth = true) =>
       request<T>(path, { method: 'POST', body, requiresAuth }),
+    put: <T>(path: string, body?: unknown, requiresAuth = true) =>
+      request<T>(path, { method: 'PUT', body, requiresAuth }),
+    patch: <T>(path: string, body?: unknown, requiresAuth = true) =>
+      request<T>(path, { method: 'PATCH', body, requiresAuth }),
+    del: <T>(path: string, body?: unknown, requiresAuth = true) =>
+      request<T>(path, { method: 'DELETE', body, requiresAuth }),
   }
 }

@@ -196,6 +196,11 @@
   <div class="brand-name">FitnessCenter</div>
 </div>
 </template>
+<script setup lang="ts">
+defineProps<{
+  size?: number | string
+}>();
+</script>
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&display=swap');
 .logo-container {
@@ -212,8 +217,3 @@
   font-size: 1.5rem;
 }
 </style>
-<script setup lang="ts">
-defineProps<{
-  size?: number | string
-}>();
-</script>

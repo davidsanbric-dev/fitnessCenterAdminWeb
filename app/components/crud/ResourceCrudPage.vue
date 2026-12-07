@@ -43,7 +43,7 @@
             @change="onSelectFilterChange(filter.key, ($event.target as HTMLSelectElement).value)"
           >
             <option v-for="option in filter.options || []" :key="option.value" :value="option.value">
-              {{ filterOptionLabel(option as { labelKey?: string; label: string }) }}
+              {{ filterOptionLabel(option) }}
             </option>
           </select>
         </label>
@@ -106,8 +106,15 @@ import { resolveToastMessage } from '~/config/toastMessages'
 import { resolveUiMessage } from '~/config/uiMessages'
 import { useApiClient } from '~/composables/useApiClient'
 import { useNotificationsFeed } from '~/composables/useNotificationsFeed'
+import { usePolling } from '~/composables/usePolling'
 import { getByPath } from '~/utils/objectPath'
 import { extractDetail } from '~/utils/httpError'
+import {
+  computeOptimisticRows,
+  interpolateMessageTemplate,
+  resolvePathPlaceholders,
+  toFieldInitialValue,
+} from '~/utils/crudEngine'
 
 const props = defineProps<{
   config: CrudResourceConfig
@@ -198,97 +205,10 @@ const selectedActionFormFields = computed<ActionFormField[]>(() => {
   return hasFields || []
 })
 
-const resolvePathPlaceholders = (template: string, row: Record<string, unknown>) => {
-  return template.replace(/\{([^}]+)\}/g, (_, rawKey: string) => {
-    const key = rawKey.trim()
-    const value = row[key]
-    return encodeURIComponent(String(value ?? ''))
-  })
-}
-
+// Path/value resolution, message interpolation, row identity, and optimistic-row
+// computation live in ~/utils/crudEngine (pure + unit-tested). This component
+// keeps only the orchestration around them.
 const resolvePathValue = getByPath
-
-const interpolateMessageTemplate = (
-  template: string,
-  row: Record<string, unknown>,
-  values: Record<string, string | number>,
-  extraContext: Record<string, unknown> = {},
-) => {
-  return template.replace(/\{([^}]+)\}/g, (_, rawToken: string) => {
-    const token = rawToken.trim()
-
-    const fromValues = resolvePathValue(values as Record<string, unknown>, token)
-    if (fromValues !== undefined && fromValues !== null && String(fromValues).trim().length > 0) {
-      return String(fromValues)
-    }
-
-    const fromRow = resolvePathValue(row, token)
-    if (fromRow !== undefined && fromRow !== null && String(fromRow).trim().length > 0) {
-      return String(fromRow)
-    }
-
-    const fromExtra = resolvePathValue(extraContext, token)
-    if (fromExtra !== undefined && fromExtra !== null && String(fromExtra).trim().length > 0) {
-      return String(fromExtra)
-    }
-
-    return ''
-  })
-}
-
-const identifyRow = (row: Record<string, unknown>) => {
-  const keys = ['id', 'booking_id', 'membership_plan_id', 'trainer_id', 'discipline_id']
-  for (const key of keys) {
-    const value = row[key]
-    if (value !== undefined && value !== null && String(value) !== '') {
-      return `${key}:${String(value)}`
-    }
-  }
-
-  return ''
-}
-
-const applyOptimisticUpdate = (
-  actionKey: string,
-  method: string,
-  row: Record<string, unknown>,
-  payload: Record<string, unknown>,
-) => {
-  if (method === 'POST') {
-    return false
-  }
-
-  const marker = identifyRow(row)
-  if (!marker) {
-    return false
-  }
-
-  if (method === 'DELETE') {
-    resource.rows.value = resource.rows.value.filter((item) => identifyRow(item) !== marker)
-    return true
-  }
-
-  let patch: Record<string, unknown> = {
-    ...payload,
-  }
-
-  if (actionKey === 'mark_read') {
-    patch = { ...patch, is_read: true }
-  }
-
-  resource.rows.value = resource.rows.value.map((item) => {
-    if (identifyRow(item) !== marker) {
-      return item
-    }
-
-    return {
-      ...item,
-      ...patch,
-    }
-  })
-
-  return true
-}
 
 const resolveSuccessMessage = (
   action: NonNullable<typeof selectedAction.value>,
@@ -372,21 +292,6 @@ const resolveErrorMessage = (
   return baseErrorMessage
 }
 
-const toFieldInitialValue = (value: unknown): string | number => {
-  if (Array.isArray(value)) {
-    return value.map((item) => String(item)).join(', ')
-  }
-
-  if (typeof value === 'boolean') {
-    return value ? 'true' : 'false'
-  }
-
-  if (typeof value === 'number') {
-    return value
-  }
-
-  return String(value ?? '')
-}
 
 const openActionFlow = (actionKey: string, row: Record<string, unknown>) => {
   const action = findAction(actionKey)
@@ -490,12 +395,18 @@ const executeAction = async () => {
       payloadSchema.parse(payload)
     }
 
-    usedOptimisticUpdate = applyOptimisticUpdate(
+    const optimisticRows = computeOptimisticRows(
+      resource.rows.value,
       action.key,
       action.method,
       actionState.selectedRow,
       payload,
+      props.config.idKeys,
     )
+    usedOptimisticUpdate = optimisticRows !== null
+    if (optimisticRows) {
+      resource.rows.value = optimisticRows
+    }
 
     await api.request(path, {
       method: action.method,
@@ -564,9 +475,15 @@ watch(
 // Background auto-refresh: for resources that opt in (config.refreshIntervalMs),
 // silently re-fetch the current page on an interval so member-driven changes
 // (new or cancelled bookings, incoming notifications) appear without a manual
-// reload. Paused while a dialog/action is in flight (to preserve optimistic
-// state) and while the tab is hidden (to avoid needless requests).
-let pollTimer: ReturnType<typeof setInterval> | null = null
+// reload. usePolling pauses ticks while the tab is hidden; the pauseWhen below
+// also pauses while a dialog/action is in flight (to preserve optimistic state).
+const refreshPoller = usePolling(
+  () => resource.fetchPage(resource.page.value, true),
+  {
+    intervalMs: props.config.refreshIntervalMs ?? 0,
+    pauseWhen: () => actionState.loading || actionState.confirmOpen || actionState.formOpen,
+  },
+)
 
 onMounted(async () => {
   // Inbox-style "mark all read on open": flag the unread items read on the
@@ -574,10 +491,7 @@ onMounted(async () => {
   // page and sidebar reflect the cleared state immediately.
   if (props.config.markReadOnVisitPath) {
     try {
-      await api.request(props.config.markReadOnVisitPath, {
-        method: 'PUT',
-        requiresAuth: props.config.requiresAuth ?? true,
-      })
+      await api.put(props.config.markReadOnVisitPath, undefined, props.config.requiresAuth ?? true)
       await resource.fetchPage(resource.page.value, true)
       await useNotificationsFeed().poll()
     } catch {
@@ -590,22 +504,11 @@ onMounted(async () => {
     return
   }
 
-  pollTimer = setInterval(() => {
-    if (actionState.loading || actionState.confirmOpen || actionState.formOpen) {
-      return
-    }
-    if (typeof document !== 'undefined' && document.hidden) {
-      return
-    }
-    void resource.fetchPage(resource.page.value, true)
-  }, interval)
+  refreshPoller.start()
 })
 
 onBeforeUnmount(() => {
-  if (pollTimer) {
-    clearInterval(pollTimer)
-    pollTimer = null
-  }
+  refreshPoller.stop()
 })
 
 watch(

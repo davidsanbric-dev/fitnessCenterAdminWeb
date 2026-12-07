@@ -1,6 +1,6 @@
 import type { AppLocale } from '~/composables/useLocale'
 
-const uiMessages: Record<AppLocale, Record<string, string>> = {
+export const uiMessages: Record<AppLocale, Record<string, string>> = {
   en: {
     header_title: 'Fitness Admin SaaS',
     header_subtitle: 'Operations dashboard and reusable CRUD workspace',

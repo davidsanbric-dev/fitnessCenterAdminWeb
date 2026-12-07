@@ -4,7 +4,7 @@
       <RightSidebar />
       <main class="app-main">
         <div class="mobile-topbar">
-          <button class="btn sidebar-toggle" type="button" @click="toggleSidebar" aria-label="Toggle navigation">
+          <button class="btn sidebar-toggle" type="button" aria-label="Toggle navigation" @click="toggleSidebar">
             <Menu :size="18" />
           </button>
         </div>

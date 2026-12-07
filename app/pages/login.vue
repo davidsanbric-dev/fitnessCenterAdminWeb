@@ -6,8 +6,8 @@
     </header>
     <section class="panel" style="padding: 1rem">
       <form style="display: grid; gap: 0.6rem; margin-top: 1rem" @submit.prevent="onSubmit">
-        <input v-model="email" class="input" type="email" placeholder="Email" required />
-        <input v-model="password" class="input" type="password" placeholder="Password" required />
+        <input v-model="email" class="input" type="email" placeholder="Email" required >
+        <input v-model="password" class="input" type="password" placeholder="Password" required >
         <button class="btn btn-primary" :disabled="auth.loading.value">
           {{ auth.loading.value ? 'Signing in...' : 'Sign in' }}
         </button>

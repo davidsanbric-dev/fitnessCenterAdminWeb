@@ -29,7 +29,9 @@ export const useCrudResource = (
 
   const updateQuery = (key: string, value: string | number | boolean | undefined) => {
     if (value === '' || value === undefined || value === null) {
-      delete query.value[key]
+      query.value = Object.fromEntries(
+        Object.entries(query.value).filter(([existingKey]) => existingKey !== key),
+      )
       return
     }
 

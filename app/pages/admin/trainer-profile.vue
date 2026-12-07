@@ -140,10 +140,7 @@ const save = async () => {
     if (photoDataUrl.value) {
       body.photo_image = photoDataUrl.value
     }
-    const updated = await api.request<TrainerMeProfile>('/trainers/me', {
-      method: 'PUT',
-      body,
-    })
+    const updated = await api.put<TrainerMeProfile>('/trainers/me', body)
     profile.value = updated
     hydrate(updated)
     photoDataUrl.value = null
