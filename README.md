@@ -51,7 +51,7 @@ bun run build
 bun run preview
 ```
 
-## Docker (Dokploy)
+## Docker
 
 ```bash
 docker build -t fitness-admin-web .
@@ -65,20 +65,9 @@ docker run -p 3000:3000 \
 	fitness-admin-web
 ```
 
-## Dokploy deployment notes
+## Deployment
 
-- Service port: `3000`
-- Start command (already in Dockerfile): `node .output/server/index.mjs`
-- Required env vars:
-	- `NUXT_PUBLIC_API_BASE_URL`
-	- `NUXT_PUBLIC_FIREBASE_API_KEY`
-	- `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
-	- `NUXT_PUBLIC_FIREBASE_PROJECT_ID`
-	- `NUXT_PUBLIC_FIREBASE_APP_ID`
-- Optional env vars:
-	- `NUXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
-- Health endpoint: `GET /api/health`
-- After updating env vars, redeploy the service to pick up changes
+Deployed on a VPS.
 
 ## Key routes
 
